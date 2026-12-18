@@ -936,3 +936,124 @@ main {
         break-inside: avoid;
     }
 }
+
+/* Quiet Overview: presentation only. */
+body.quiet-overview {
+  --quiet-bg: #f4f1e9; --quiet-paper: #fffdf7; --quiet-ink: #26352d;
+  --quiet-muted: #526054; --quiet-border: #d2dacf; --quiet-green: #3d5b49;
+  color-scheme: light; color: var(--quiet-ink); background: var(--quiet-bg);
+}
+.quiet-overview main.container { max-width: 1060px; }
+.quiet-overview .navbar, .quiet-overview .site-footer {
+  background: var(--quiet-paper); color: var(--quiet-muted); border-color: var(--quiet-border);
+  backdrop-filter: none; box-shadow: none;
+}
+.quiet-overview .brand-text, .quiet-overview .hero-title {
+  background: none; -webkit-text-fill-color: currentColor; color: var(--quiet-ink);
+}
+.quiet-overview .hero-title { font-weight: 640; }
+.quiet-overview .brand-icon, .quiet-overview .search-btn, .quiet-overview .btn-check:checked + .toggle-btn {
+  background: var(--quiet-green); color: white; box-shadow: none;
+}
+.quiet-overview .hero-subtitle, .quiet-overview .text-muted, .quiet-overview .exchange-codes,
+.quiet-overview .exchange-codes .label, .quiet-overview .ratio-label, .quiet-overview .cache-chip,
+.quiet-overview .search-icon, .quiet-overview .search-input::placeholder { color: var(--quiet-muted) !important; }
+.quiet-overview .search-bar, .quiet-overview .autocomplete-dropdown, .quiet-overview .company-card,
+.quiet-overview .chart-card, .quiet-overview .research-card {
+  background: var(--quiet-paper); border: 1px solid var(--quiet-border); box-shadow: none;
+}
+.quiet-overview .search-bar:focus-within { border-color: var(--quiet-green); box-shadow: 0 0 0 2px #3d5b4933; }
+.quiet-overview .chart-card:hover, .quiet-overview .ratio-card:hover { transform: none; box-shadow: none; }
+.quiet-overview .search-input, .quiet-overview .autocomplete-item .company-name,
+.quiet-overview .company-title, .quiet-overview .price-display, .quiet-overview .ratio-value,
+.quiet-overview .exchange-codes span:not(.label), .quiet-overview .chart-header h5,
+.quiet-overview .research-markdown { color: var(--quiet-ink); }
+.quiet-overview .autocomplete-item:hover, .quiet-overview .autocomplete-item.active { background: #edf1e9; }
+.quiet-overview .ticker-badge, .quiet-overview .btn-ai-research, .quiet-overview .toggle-group,
+.quiet-overview .toggle-btn, .quiet-overview .cache-chip, .quiet-overview .refresh-btn {
+  background: #edf1e9; color: var(--quiet-green); border-color: var(--quiet-border); box-shadow: none;
+}
+.quiet-overview .btn-ai-research:hover, .quiet-overview .refresh-btn:hover { background: #dce6da; color: var(--quiet-ink); }
+.quiet-overview .price-positive { color:#315b43; background:#e7efe5; }
+.quiet-overview .price-negative { color:#8c4435; background:#f7e9e3; }
+.quiet-overview .section-divider, .quiet-overview .chart-header, .quiet-overview .research-header {
+  border-color: var(--quiet-border); background: transparent;
+}
+.quiet-overview .research-header h5, .quiet-overview .research-markdown h2,
+.quiet-overview .research-markdown h3, .quiet-overview .research-markdown strong { color: var(--quiet-ink); }
+.quiet-overview .chart-header .chart-icon { display: none; }
+.quiet-overview .ratio-card { background: transparent; border: 0; border-top: 1px solid var(--quiet-border); box-shadow: none; }
+.quiet-overview .toggle-btn:focus-visible, .quiet-overview button:focus-visible,
+.quiet-overview summary:focus-visible { outline: 2px solid var(--quiet-green); outline-offset: 2px; }
+.quiet-overview .quiet-details { margin-bottom: 1.5rem; }
+.quiet-overview .quiet-details > summary { color: var(--quiet-green); cursor: pointer; padding: .75rem .25rem; font-weight: 650; }
+.quiet-overview .site-footer a { color: var(--quiet-green); }
+.quiet-overview #charts-section .col-12 { animation: none; }
+@media (max-width: 576px) {
+  .quiet-overview .company-card .card-body { padding: 1rem !important; }
+  .quiet-overview .company-card .col-auto { flex: 0 0 100%; text-align: left !important; margin-top: 1rem; }
+  .quiet-overview .company-card .col-auto .justify-content-end { justify-content: flex-start !important; }
+}
+
+/* Distinct surfaces for the two detailed charts, including Bootstrap's header. */
+.quiet-overview .quiet-profit { --detail-chart-bg: #f0f4eb; }
+.quiet-overview .quiet-breakdown { --detail-chart-bg: #f7efe3; }
+.quiet-overview .chart-card:is(.quiet-profit, .quiet-breakdown),
+.quiet-overview .chart-card:is(.quiet-profit, .quiet-breakdown) .card-body,
+.quiet-overview .chart-card:is(.quiet-profit, .quiet-breakdown) .chart-header {
+  background: var(--detail-chart-bg) !important;
+  border-color: var(--quiet-border) !important;
+}
+.quiet-overview .chart-card:is(.quiet-profit, .quiet-breakdown) .chart-header h5 {
+  color: var(--quiet-ink);
+}
+
+/* Apply the light chart header to cards without individual tints. */
+.quiet-overview .chart-card:not(.quiet-profit):not(.quiet-breakdown) .chart-header {
+  background: var(--quiet-paper) !important;
+  border-color: var(--quiet-border) !important;
+}
+
+/* Quiet Overview report surface, shared by AI Research and Quarterly AI Analysis. */
+body.quiet-research {
+  --bg-primary: var(--quiet-bg);
+  --bg-secondary: var(--quiet-paper);
+  --bg-tertiary: #edf1e9;
+  --bg-hover: #e3eade;
+  --accent-primary: var(--quiet-green);
+  --accent-primary-hover: #2e4e3c;
+  --accent-gold: #80654a;
+  --text-primary: var(--quiet-ink);
+  --text-secondary: var(--quiet-muted);
+  --text-muted: var(--quiet-muted);
+  --border-primary: var(--quiet-border);
+  --border-secondary: var(--quiet-border);
+}
+.quiet-research .research-header {
+  background: var(--quiet-paper) !important;
+  color: var(--quiet-ink);
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+.quiet-research .research-header h5 { display: block !important; line-height: 1.4; overflow-wrap: anywhere; }
+.quiet-research .nav-link-custom { color: var(--quiet-green); }
+.quiet-research .research-card > .card-body { background: var(--quiet-paper); min-width: 0; overflow-x: auto; }
+.quiet-research .research-markdown h2, .quiet-research .research-markdown h3 { color: var(--quiet-ink); }
+.quiet-research .research-markdown a { color: var(--quiet-green); text-underline-offset: .16em; }
+.quiet-research .research-markdown pre, .quiet-research .research-markdown blockquote {
+  background: var(--bg-tertiary); border: 1px solid var(--quiet-border); border-radius: .4rem; padding: .75rem;
+}
+.quiet-research .research-markdown pre { overflow-x: auto; }
+.quiet-research .research-markdown strong { font-weight: 650; }
+.quiet-research .research-error {
+  background: #f8ede3; border-color: #d8bfa9; color: #653f2f;
+}
+.quiet-research .research-error .btn-outline-warning {
+  color: #653f2f; border-color: #996c51;
+}
+.quiet-research .research-error .btn-outline-warning:hover {
+  color: #fffdf7; background: #754f3c;
+}
+@media (max-width: 576px) {
+  .quiet-research .research-card > .card-body { padding: 1rem !important; }
+}

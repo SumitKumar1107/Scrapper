@@ -12,7 +12,7 @@ const ChartsModule = (function() {
         doubleClick: false
     };
 
-    // Base layout configuration - dark theme
+    // Base layout configuration: Quiet Overview light palette
     const baseLayout = {
         margin: { t: 50, r: 60, b: 120, l: 100 },
         showlegend: true,
@@ -21,51 +21,59 @@ const ChartsModule = (function() {
             y: -0.2,
             x: 0.5,
             xanchor: 'center',
-            font: { color: '#cbd5e1' }
+            font: { color: '#526054' }
         },
         hovermode: 'x unified',
-        paper_bgcolor: '#111827',
-        plot_bgcolor: '#111827',
+        paper_bgcolor: '#fffdf7',
+        plot_bgcolor: '#fffdf7',
         font: {
             family: 'Inter, system-ui, -apple-system, sans-serif',
             size: 12,
-            color: '#cbd5e1'
+            color: '#526054'
         },
         dragmode: false,
         xaxis: {
             showgrid: false,
             showline: true,
-            linecolor: 'rgba(255, 255, 255, 0.08)',
+            linecolor: '#d2dacf',
             automargin: true,
             fixedrange: true,
-            tickfont: { size: 11, color: '#e2e8f0' },
-            title: { font: { color: '#ffffff' } }
+            tickfont: { size: 11, color: '#526054' },
+            title: { font: { color: '#26352d' } }
         },
         yaxis: {
             showgrid: true,
-            gridcolor: 'rgba(255, 255, 255, 0.06)',
+            gridcolor: '#e4e8de',
             showline: true,
-            linecolor: 'rgba(255, 255, 255, 0.08)',
+            linecolor: '#d2dacf',
             zeroline: true,
-            zerolinecolor: 'rgba(255, 255, 255, 0.1)',
+            zerolinecolor: '#cbd5c9',
             automargin: true,
             fixedrange: true,
-            tickfont: { color: '#ffffff' },
-            title: { font: { color: '#ffffff', size: 13 } }
+            tickfont: { color: '#26352d' },
+            title: { font: { color: '#26352d', size: 13 } }
         },
         bargap: 0.3,
         bargroupgap: 0.1
     };
 
-    // Color palette - dark theme
+    // Muted chart palette
     const colors = {
-        primary: '#6366f1',
-        success: '#10b981',
-        info: '#06b6d4',
-        warning: '#f59e0b',
-        purple: '#8b5cf6',
-        danger: '#ef4444'
+        primary: '#486f54',
+        success: '#6a8064',
+        info: '#9f664f',
+        warning: '#937346',
+        purple: '#786a78',
+        danger: '#9d5546'
     };
+
+    const details = document.getElementById('quiet-chart-details');
+    details?.addEventListener('toggle', () => {
+        if (!details.open) return;
+        requestAnimationFrame(() => {
+            details.querySelectorAll('.js-plotly-plot').forEach(chart => Plotly.Plots.resize(chart));
+        });
+    });
 
     // Set container width - always fill parent
     function setContainerWidth(containerId, numPeriods) {
@@ -106,7 +114,7 @@ const ChartsModule = (function() {
             ...baseLayout,
             yaxis: {
                 ...baseLayout.yaxis,
-                title: { text: 'Amount (Cr)', standoff: 10, font: { color: '#ffffff', size: 13 } },
+                title: { text: 'Amount (Cr)', standoff: 10, font: { color: '#26352d', size: 13 } },
                 tickformat: ',.0f'
             },
             xaxis: {
@@ -153,9 +161,11 @@ const ChartsModule = (function() {
         const layout = {
             ...baseLayout,
             barmode: 'group',
+            paper_bgcolor: '#f0f4eb',
+            plot_bgcolor: '#f0f4eb',
             yaxis: {
                 ...baseLayout.yaxis,
-                title: { text: 'Amount (Cr)', standoff: 10, font: { color: '#ffffff', size: 13 } },
+                title: { text: 'Amount (Cr)', standoff: 10, font: { color: '#26352d', size: 13 } },
                 tickformat: ',.0f'
             },
             xaxis: {
@@ -185,7 +195,8 @@ const ChartsModule = (function() {
 
         // Calculate Gross Margin % = (Sales - Material Cost) / Sales * 100
         const grossMarginPercent = data.periods.map((_, i) => {
-            if (data.sales[i] && data.material_cost && data.material_cost[i] != null && data.sales[i] !== 0) {
+            if (Number.isFinite(data.sales[i]) && data.sales[i] > 0 &&
+                data.material_cost && Number.isFinite(data.material_cost[i])) {
                 return ((data.sales[i] - data.material_cost[i]) / data.sales[i]) * 100;
             }
             return null;
@@ -220,7 +231,8 @@ const ChartsModule = (function() {
 
         // Calculate Net Profit Margin
         const npmPercent = data.periods.map((_, i) => {
-            if (data.sales[i] && data.net_profit[i] && data.sales[i] !== 0) {
+            if (Number.isFinite(data.sales[i]) && data.sales[i] > 0 &&
+                Number.isFinite(data.net_profit[i])) {
                 return ((data.net_profit[i] / data.sales[i]) * 100);
             }
             return null;
@@ -241,7 +253,7 @@ const ChartsModule = (function() {
             ...baseLayout,
             yaxis: {
                 ...baseLayout.yaxis,
-                title: { text: 'Margin (%)', standoff: 10, font: { color: '#ffffff', size: 13 } },
+                title: { text: 'Margin (%)', standoff: 10, font: { color: '#26352d', size: 13 } },
                 tickformat: '.1f',
                 ticksuffix: '%'
             },
@@ -276,7 +288,7 @@ const ChartsModule = (function() {
             line: { color: colors.warning, width: 3 },
             marker: { size: 10, color: colors.warning },
             fill: 'tozeroy',
-            fillcolor: 'rgba(245, 158, 11, 0.08)',
+            fillcolor: 'rgba(147, 115, 70, 0.08)',
             hovertemplate: '<b>%{x}</b><br>EPS: Rs %{y:.2f}<extra></extra>'
         };
 
@@ -284,7 +296,7 @@ const ChartsModule = (function() {
             ...baseLayout,
             yaxis: {
                 ...baseLayout.yaxis,
-                title: { text: 'EPS (Rs)', standoff: 10, font: { color: '#ffffff', size: 13 } },
+                title: { text: 'EPS (Rs)', standoff: 10, font: { color: '#26352d', size: 13 } },
                 tickformat: '.2f',
                 tickprefix: 'Rs '
             },
@@ -305,7 +317,7 @@ const ChartsModule = (function() {
         const container = document.getElementById(containerId);
         if (container) {
             container.innerHTML = `
-                <div class="d-flex align-items-center justify-content-center h-100" style="color: #64748b;">
+                <div class="d-flex align-items-center justify-content-center h-100" style="color: #59675c;">
                     <div class="text-center">
                         <i class="bi bi-bar-chart fs-1 mb-2 d-block"></i>
                         <p class="mb-0">No data available</p>
@@ -324,6 +336,14 @@ const ChartsModule = (function() {
             showNoData(containerId);
             return;
         }
+
+        const percentageOfSales = (amount, index) => {
+            const sales = data.sales?.[index];
+            if (!Number.isFinite(sales) || sales <= 0 || !Number.isFinite(amount)) {
+                return 'N/A';
+            }
+            return `${(amount / sales * 100).toFixed(1)}%`;
+        };
 
         // Set container width based on data
         setContainerWidth(containerId, data.periods.length);
@@ -356,11 +376,10 @@ const ChartsModule = (function() {
                 y: data.material_cost,
                 type: 'bar',
                 name: 'Material Cost',
-                marker: { color: '#64748b' },
-                hovertemplate: data.periods.map((period, i) => {
-                    const pct = data.sales[i] ? ((data.material_cost[i] || 0) / data.sales[i] * 100).toFixed(1) : 0;
-                    return `Material Cost: %{y:,.0f} Cr (<b>${pct}%</b>)<extra></extra>`;
-                })
+                marker: { color: '#59675c' },
+                hovertemplate: data.periods.map((_, i) =>
+                    `Material Cost: %{y:,.0f} Cr (<b>${percentageOfSales(data.material_cost[i] || 0, i)}</b>)<extra></extra>`
+                )
             });
         }
 
@@ -371,11 +390,10 @@ const ChartsModule = (function() {
                 y: otherExpenses,
                 type: 'bar',
                 name: 'Operating Expenses',
-                marker: { color: '#f59e0b' },
-                hovertemplate: data.periods.map((period, i) => {
-                    const pct = data.sales[i] ? (otherExpenses[i] / data.sales[i] * 100).toFixed(1) : 0;
-                    return `Operating Expenses: ${otherExpenses[i].toFixed(0)} Cr (<b>${pct}%</b>)<extra></extra>`;
-                })
+                marker: { color: '#937346' },
+                hovertemplate: data.periods.map((_, i) =>
+                    `Operating Expenses: ${otherExpenses[i].toFixed(0)} Cr (<b>${percentageOfSales(otherExpenses[i], i)}</b>)<extra></extra>`
+                )
             });
         }
 
@@ -386,11 +404,10 @@ const ChartsModule = (function() {
                 y: data.depreciation,
                 type: 'bar',
                 name: 'Depreciation',
-                marker: { color: '#8b5cf6' },
-                hovertemplate: data.periods.map((period, i) => {
-                    const pct = data.sales[i] ? ((data.depreciation[i] || 0) / data.sales[i] * 100).toFixed(1) : 0;
-                    return `Depreciation: %{y:,.0f} Cr (<b>${pct}%</b>)<extra></extra>`;
-                })
+                marker: { color: '#786a78' },
+                hovertemplate: data.periods.map((_, i) =>
+                    `Depreciation: %{y:,.0f} Cr (<b>${percentageOfSales(data.depreciation[i] || 0, i)}</b>)<extra></extra>`
+                )
             });
         }
 
@@ -401,11 +418,10 @@ const ChartsModule = (function() {
                 y: data.interest,
                 type: 'bar',
                 name: 'Interest',
-                marker: { color: '#ef4444' },
-                hovertemplate: data.periods.map((period, i) => {
-                    const pct = data.sales[i] ? ((data.interest[i] || 0) / data.sales[i] * 100).toFixed(1) : 0;
-                    return `Interest: %{y:,.0f} Cr (<b>${pct}%</b>)<extra></extra>`;
-                })
+                marker: { color: '#9d5546' },
+                hovertemplate: data.periods.map((_, i) =>
+                    `Interest: %{y:,.0f} Cr (<b>${percentageOfSales(data.interest[i] || 0, i)}</b>)<extra></extra>`
+                )
             });
         }
 
@@ -416,11 +432,10 @@ const ChartsModule = (function() {
                 y: taxAmount,
                 type: 'bar',
                 name: 'Tax',
-                marker: { color: '#fbbf24' },
-                hovertemplate: data.periods.map((period, i) => {
-                    const pct = data.sales[i] ? (taxAmount[i] / data.sales[i] * 100).toFixed(1) : 0;
-                    return `Tax: ${taxAmount[i].toFixed(0)} Cr (<b>${pct}%</b>)<extra></extra>`;
-                })
+                marker: { color: '#aa884f' },
+                hovertemplate: data.periods.map((_, i) =>
+                    `Tax: ${taxAmount[i].toFixed(0)} Cr (<b>${percentageOfSales(taxAmount[i], i)}</b>)<extra></extra>`
+                )
             });
         }
 
@@ -431,20 +446,21 @@ const ChartsModule = (function() {
                 y: data.net_profit,
                 type: 'bar',
                 name: 'Net Profit',
-                marker: { color: '#10b981' },
-                hovertemplate: data.periods.map((period, i) => {
-                    const pct = data.sales[i] ? ((data.net_profit[i] || 0) / data.sales[i] * 100).toFixed(1) : 0;
-                    return `Net Profit: %{y:,.0f} Cr (<b>${pct}%</b>)<extra></extra>`;
-                })
+                marker: { color: '#6a8064' },
+                hovertemplate: data.periods.map((_, i) =>
+                    `Net Profit: %{y:,.0f} Cr (<b>${percentageOfSales(data.net_profit[i] || 0, i)}</b>)<extra></extra>`
+                )
             });
         }
 
         const layout = {
             ...baseLayout,
             barmode: 'stack',
+            paper_bgcolor: '#f7efe3',
+            plot_bgcolor: '#f7efe3',
             yaxis: {
                 ...baseLayout.yaxis,
-                title: { text: 'Amount (Cr)', standoff: 10, font: { color: '#ffffff', size: 13 } },
+                title: { text: 'Amount (Cr)', standoff: 10, font: { color: '#26352d', size: 13 } },
                 tickformat: ',.0f'
             },
             xaxis: {
@@ -481,7 +497,7 @@ const ChartsModule = (function() {
             type: 'bar',
             name: 'Cash from Operations',
             marker: {
-                color: data.cash_from_operations.map(v => v >= 0 ? '#10b981' : '#ef4444')
+                color: data.cash_from_operations.map(v => v >= 0 ? '#6a8064' : '#9d5546')
             },
             hovertemplate: '<b>%{x}</b><br>Cash from Operations: %{y:,.0f} Cr<extra></extra>'
         };
@@ -490,7 +506,7 @@ const ChartsModule = (function() {
             ...baseLayout,
             yaxis: {
                 ...baseLayout.yaxis,
-                title: { text: 'Amount (Cr)', standoff: 10, font: { color: '#ffffff', size: 13 } },
+                title: { text: 'Amount (Cr)', standoff: 10, font: { color: '#26352d', size: 13 } },
                 tickformat: ',.0f'
             },
             xaxis: {
@@ -512,7 +528,7 @@ const ChartsModule = (function() {
             const container = document.getElementById(containerId);
             if (container) {
                 container.innerHTML = `
-                    <div class="d-flex align-items-center justify-content-center h-100" style="color: #64748b;">
+                    <div class="d-flex align-items-center justify-content-center h-100" style="color: #59675c;">
                         <div class="text-center">
                             <i class="bi bi-people fs-1 mb-2 d-block"></i>
                             <p class="mb-0">Shareholding pattern data not available for this company</p>
@@ -526,11 +542,11 @@ const ChartsModule = (function() {
         setContainerWidth(containerId, data.periods.length);
 
         const categories = [
-            { key: 'promoters', name: 'Promoters', color: '#6366f1' },
-            { key: 'fiis', name: 'FIIs', color: '#10b981' },
-            { key: 'diis', name: 'DIIs', color: '#f59e0b' },
-            { key: 'government', name: 'Government', color: '#8b5cf6' },
-            { key: 'public', name: 'Public', color: '#ef4444' }
+            { key: 'promoters', name: 'Promoters', color: '#486f54' },
+            { key: 'fiis', name: 'FIIs', color: '#6a8064' },
+            { key: 'diis', name: 'DIIs', color: '#937346' },
+            { key: 'government', name: 'Government', color: '#786a78' },
+            { key: 'public', name: 'Public', color: '#9d5546' }
         ];
 
         const traces = [];
@@ -574,7 +590,7 @@ const ChartsModule = (function() {
             ...baseLayout,
             yaxis: {
                 ...baseLayout.yaxis,
-                title: { text: 'Shareholding (%)', standoff: 10, font: { color: '#ffffff', size: 13 } },
+                title: { text: 'Shareholding (%)', standoff: 10, font: { color: '#26352d', size: 13 } },
                 tickformat: '.1f',
                 ticksuffix: '%',
                 range: isArea ? [0, 100] : undefined
@@ -641,6 +657,18 @@ const ChartsModule = (function() {
      * Render all charts
      */
     function renderAllCharts(data, annualData = null) {
+        // These dashboard cards reflect the same period and values as the existing charts.
+        for (const [id, values] of [
+            ['quiet-revenue', data.sales],
+            ['quiet-net-profit', data.net_profit]
+        ]) {
+            const target = document.getElementById(id);
+            const value = values?.[data.periods?.length - 1];
+            if (target) target.textContent = Number.isFinite(value)
+                ? '₹' + value.toLocaleString('en-IN', { maximumFractionDigits: 2 }) + ' Cr'
+                : '–';
+        }
+
         renderSalesChart(data);
         renderProfitChart(data);
         renderMarginsChart(data);
