@@ -31,7 +31,9 @@ async def get_company_data(
     Returns company info, quarterly and annual financial data.
     """
     ticker = ticker.upper().strip()
-    cache_key = f"company:{ticker}"
+    # v4 bypasses records cached before profile metrics could fall back from
+    # Screener's consolidated page to its standalone page.
+    cache_key = f"company-v4:{ticker}"
 
     # Check cache first (unless refresh requested)
     if not refresh:
@@ -113,7 +115,7 @@ async def clear_company_cache(ticker: str):
     Clear cached data for a specific company.
     """
     ticker = ticker.upper().strip()
-    cache_key = f"company:{ticker}"
+    cache_key = f"company-v4:{ticker}"
 
     if cache.invalidate(cache_key):
         return {"message": f"Cache cleared for {ticker}"}

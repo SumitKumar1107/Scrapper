@@ -7,12 +7,16 @@ from app.models.financial import FinancialData
 class TableParser:
     """Parser for financial data tables"""
 
-    # Mapping of row labels to model fields
+    # Match normalized row labels exactly. Substring matching is unsafe here:
+    # e.g. "Sales Growth %" contains "Sales" and used to overwrite revenue
+    # with a percentage, producing impossible profit margins.
     ROW_MAPPING = {
         'sales': 'sales',
         'revenue': 'sales',
+        'net sales': 'sales',
         'expenses': 'expenses',
         'raw material': 'material_cost',
+        'raw material cost': 'material_cost',
         'material cost': 'material_cost',
         'cost of materials consumed': 'material_cost',
         'material consumed': 'material_cost',
@@ -28,8 +32,14 @@ class TableParser:
         'eps': 'eps',
         # Cash flow mappings
         'cash from operating': 'cash_from_operations',
+        'cash from operating activities': 'cash_from_operations',
+        'cash from operating activity': 'cash_from_operations',
         'cash from investing': 'cash_from_investing',
+        'cash from investing activities': 'cash_from_investing',
+        'cash from investing activity': 'cash_from_investing',
         'cash from financing': 'cash_from_financing',
+        'cash from financing activities': 'cash_from_financing',
+        'cash from financing activity': 'cash_from_financing',
         'net cash flow': 'net_cash_flow',
     }
 
@@ -66,12 +76,10 @@ class TableParser:
             # Remove trailing + or other markers
             label = re.sub(r'\s*\+$', '', label).strip().lower()
 
-            # Find matching field
-            field = None
-            for key, field_name in cls.ROW_MAPPING.items():
-                if key in label:
-                    field = field_name
-                    break
+            # Exact normalized matching prevents rows such as "Sales Growth %"
+            # from being mistaken for the actual Sales row.
+            normalized_label = re.sub(r'[^a-z0-9]+', ' ', label).strip()
+            field = cls.ROW_MAPPING.get(normalized_label)
 
             if field:
                 # Parse values from remaining cells (skip first column which is label)

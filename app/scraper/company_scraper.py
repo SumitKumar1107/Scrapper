@@ -45,6 +45,29 @@ class CompanyScraper(BaseScraper):
                 pass
 
         company_info = self._parse_company_info(soup, ticker)
+        # Screener's consolidated view can contain quarterly figures while
+        # leaving its header ratios blank (the rows may be marked standalone).
+        # Keep the consolidated financial tables, but fill missing profile
+        # metrics from the standalone page.
+        if url.endswith('/consolidated/') and self._needs_profile_fallback(company_info):
+            try:
+                standalone_response = self.get(f"/company/{ticker}/")
+                standalone_soup = BeautifulSoup(
+                    standalone_response.text, 'html.parser'
+                )
+                standalone_info = self._parse_company_info(
+                    standalone_soup, ticker
+                )
+                company_info = self._merge_company_info(
+                    company_info, standalone_info
+                )
+            except Exception as e:
+                self.logger.warning(
+                    "Could not fill missing company profile metrics for %s: %s",
+                    ticker,
+                    e
+                )
+
         annual_data = self._parse_annual_data(soup)
         cash_flow_data = self._parse_cash_flow_data(soup)
         shareholding_quarterly, shareholding_yearly = self._parse_shareholding_data(soup)
@@ -63,6 +86,44 @@ class CompanyScraper(BaseScraper):
             shareholding_quarterly=shareholding_quarterly,
             shareholding_yearly=shareholding_yearly
         )
+
+    @staticmethod
+    def _needs_profile_fallback(info: CompanyInfo) -> bool:
+        """Return true when the profile page did not provide key metrics."""
+        return (
+            not re.search(r'\d', str(info.market_cap or ''))
+            or info.current_price is None
+            or info.pe_ratio is None
+            or info.pb_ratio is None
+            or info.roce is None
+            or info.roe is None
+        )
+
+    @staticmethod
+    def _merge_company_info(
+        primary: CompanyInfo,
+        fallback: CompanyInfo
+    ) -> CompanyInfo:
+        """Fill absent or symbol-only profile values from the fallback page."""
+        update = {}
+        for field in (
+            'current_price', 'price_change_percent', 'market_cap',
+            'pe_ratio', 'pb_ratio', 'roce', 'roe', 'debt',
+            'debt_to_equity', 'bse_code', 'nse_code', 'sector', 'industry'
+        ):
+            primary_value = getattr(primary, field)
+            fallback_value = getattr(fallback, field)
+            if field in ('market_cap', 'debt'):
+                primary_has_value = bool(
+                    re.search(r'\d', str(primary_value or ''))
+                )
+            else:
+                primary_has_value = primary_value not in (None, '')
+
+            if not primary_has_value and fallback_value not in (None, ''):
+                update[field] = fallback_value
+
+        return primary.model_copy(update=update)
 
     def _parse_company_info(self, soup: BeautifulSoup, ticker: str) -> CompanyInfo:
         """
@@ -198,20 +259,22 @@ class CompanyScraper(BaseScraper):
         # Get page text for regex extraction
         page_text = soup.get_text(' ', strip=True)
 
-        # Extract Market Cap if not found
-        if 'market_cap' not in ratios:
+        # Some Screener markup splits the currency symbol and amount into
+        # separate elements. Treat a value such as "₹" as missing so the
+        # page-text fallback can recover the actual amount.
+        if not re.search(r'\d', str(ratios.get('market_cap', ''))):
             mc_match = re.search(r'Market\s*Cap[:\s₹]*([\d,]+\.?\d*)\s*Cr', page_text, re.I)
             if mc_match:
                 ratios['market_cap'] = f"₹ {mc_match.group(1)} Cr."
 
-        # Extract P/E if not found
-        if 'pe_ratio' not in ratios:
+        # Empty or symbol-only DOM values should not suppress text fallbacks.
+        if not re.search(r'\d', str(ratios.get('pe_ratio', ''))):
             pe_match = re.search(r'Stock\s*P/E[:\s]*(\d+\.?\d*)', page_text, re.I)
             if pe_match:
                 ratios['pe_ratio'] = pe_match.group(1)
 
-        # Extract Book Value first - format is "Book Value ₹ 670"
-        if 'book_value' not in ratios:
+        # Book value is used below to calculate P/B.
+        if not re.search(r'\d', str(ratios.get('book_value', ''))):
             bv_match = re.search(r'Book\s+Value\s+₹?\s*(\d[\d,]*\.?\d*)', page_text, re.I)
             if bv_match:
                 ratios['book_value'] = bv_match.group(1).replace(',', '')
@@ -220,20 +283,20 @@ class CompanyScraper(BaseScraper):
         # No need to extract it from text
 
         # Extract ROCE - format is "ROCE 40.0 %"
-        if 'roce' not in ratios:
+        if not re.search(r'\d', str(ratios.get('roce', ''))):
             roce_match = re.search(r'ROCE\s+(\d+\.?\d*)\s*%', page_text)
             if roce_match:
                 ratios['roce'] = roce_match.group(1)
 
         # Extract ROE - format is "ROE 32.8 %"
-        if 'roe' not in ratios:
+        if not re.search(r'\d', str(ratios.get('roe', ''))):
             # Use word boundary to avoid matching CROE
             roe_match = re.search(r'\bROE\s+(\d+\.?\d*)\s*%', page_text)
             if roe_match:
                 ratios['roe'] = roe_match.group(1)
 
         # Extract Debt to Equity
-        if 'debt_to_equity' not in ratios:
+        if not re.search(r'\d', str(ratios.get('debt_to_equity', ''))):
             de_match = re.search(r'Debt\s*to\s*equity[:\s]*(\d+\.?\d*)', page_text, re.I)
             if de_match:
                 ratios['debt_to_equity'] = de_match.group(1)

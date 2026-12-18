@@ -10,6 +10,7 @@ const SearchModule = (function() {
     let debounceTimer;
     let selectedIndex = -1;
     let results = [];
+    let lastFetchedQuery = '';
 
     const DEBOUNCE_DELAY = 300;
     const MIN_QUERY_LENGTH = 2;
@@ -49,6 +50,10 @@ const SearchModule = (function() {
         const query = e.target.value.trim();
 
         clearTimeout(debounceTimer);
+        // Results belong to the previous input. Do not use them if the user
+        // presses Enter before the next autocomplete request completes.
+        results = [];
+        lastFetchedQuery = '';
 
         if (query.length < MIN_QUERY_LENGTH) {
             hideDropdown();
@@ -80,10 +85,13 @@ const SearchModule = (function() {
             }
 
             results = await response.json();
+            lastFetchedQuery = query;
             renderDropdown(results);
 
         } catch (error) {
             console.error('Search error:', error);
+            results = [];
+            lastFetchedQuery = '';
             hideDropdown();
         }
     }
@@ -197,14 +205,35 @@ const SearchModule = (function() {
     /**
      * Handle search button click
      */
-    function handleSearchClick() {
+    async function handleSearchClick() {
         const query = searchInput.value.trim();
-        if (query.length >= MIN_QUERY_LENGTH) {
-            hideDropdown();
+        if (query.length < MIN_QUERY_LENGTH) return;
 
-            if (typeof App !== 'undefined' && App.loadCompanyData) {
-                App.loadCompanyData(query.toUpperCase());
+        hideDropdown();
+
+        // A company name (for example, "Himadri") is not necessarily its
+        // Screener ticker ("HSCL"). Resolve the name before loading data.
+        if (lastFetchedQuery !== query) {
+            try {
+                const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`);
+                if (!response.ok) throw new Error('Search failed');
+                results = await response.json();
+                lastFetchedQuery = query;
+            } catch (error) {
+                console.error('Search error:', error);
+                results = [];
             }
+        }
+
+        if (results.length > 0) {
+            selectItem(results[0].ticker);
+            return;
+        }
+
+        // Preserve direct lookup for a valid ticker when no autocomplete
+        // result is available.
+        if (typeof App !== 'undefined' && App.loadCompanyData) {
+            App.loadCompanyData(query.toUpperCase());
         }
     }
 

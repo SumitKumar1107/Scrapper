@@ -20,7 +20,7 @@ PROMPT_TEMPLATE_PATH = Path(__file__).parent.parent.parent / "research_prompt.tx
 QUARTERLY_PROMPT_TEMPLATE_PATH = (
     Path(__file__).parent.parent.parent / "quarterly_research_prompt.txt"
 )
-GEMINI_MODEL = "gemini-3.1-pro-preview"
+GEMINI_MODEL = "gemini-4-neon"
 GEMINI_API_URL = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
 
 
@@ -62,6 +62,8 @@ def _generate_content(prompt: str, use_google_search: bool = True) -> str:
         "generationConfig": {
             "temperature": 0.0,
             "maxOutputTokens": 65536,
+            # Use the highest reasoning effort for detailed financial research.
+            "thinkingConfig": {"thinkingLevel": "HIGH"},
         },
         "tools": tools
     }
@@ -69,7 +71,7 @@ def _generate_content(prompt: str, use_google_search: bool = True) -> str:
     resp = requests.post(
         f"{GEMINI_API_URL}?key={api_key}",
         json=payload,
-        timeout=120
+        timeout=900
     )
 
     if resp.status_code != 200:
@@ -77,13 +79,77 @@ def _generate_content(prompt: str, use_google_search: bool = True) -> str:
         logger.error(f"Gemini API error {resp.status_code}: {error_msg}")
         raise Exception(f"Gemini API error: {resp.status_code} - {error_msg}")
 
-    data = resp.json()
-    text = data["candidates"][0]["content"]["parts"][0]["text"]
+    try:
+        data = resp.json()
+    except requests.exceptions.JSONDecodeError as e:
+        logger.error("Gemini API returned a non-JSON success response")
+        raise RuntimeError("Gemini API returned an invalid response") from e
 
-    if not text:
-        raise Exception("Gemini API returned an empty response")
+    if not isinstance(data, dict):
+        logger.error("Gemini API returned an unexpected JSON response type")
+        raise RuntimeError("Gemini API returned an invalid response")
 
-    return text
+    api_error = data.get("error")
+    if api_error:
+        message = api_error.get("message", "unknown API error")
+        code = api_error.get("code", "unknown")
+        logger.error("Gemini API returned an error object (%s): %s", code, message)
+        raise RuntimeError(f"Gemini API error ({code}): {message}")
+
+    candidates = data.get("candidates") or []
+    for candidate in candidates:
+        content = candidate.get("content") or {}
+        parts = content.get("parts") or []
+        # Tool-enabled responses can include executable-code or other parts
+        # before the answer. Read every text part instead of assuming parts[0]
+        # contains the final response.
+        text_parts = [
+            part["text"].strip()
+            for part in parts
+            if isinstance(part, dict)
+            and not part.get("thought")
+            and isinstance(part.get("text"), str)
+            and part["text"].strip()
+        ]
+        if text_parts:
+            return "\n".join(text_parts)
+
+    finish_reasons = [
+        candidate.get("finishReason")
+        for candidate in candidates
+        if candidate.get("finishReason")
+    ]
+    prompt_feedback = data.get("promptFeedback") or {}
+    block_reason = prompt_feedback.get("blockReason")
+    usage = data.get("usageMetadata") or {}
+    model_version = data.get("modelVersion")
+    response_id = data.get("responseId")
+    part_types = sorted({
+        key
+        for candidate in candidates
+        for part in (candidate.get("content") or {}).get("parts", [])
+        if isinstance(part, dict)
+        for key in part
+        if key != "text"
+    })
+    details = []
+    if block_reason:
+        details.append(f"blockReason={block_reason}")
+    if finish_reasons:
+        details.append(f"finishReason={','.join(finish_reasons)}")
+    if part_types:
+        details.append(f"partTypes={','.join(part_types)}")
+    if usage.get("thoughtsTokenCount") is not None:
+        details.append(f"thoughtsTokens={usage['thoughtsTokenCount']}")
+    if usage.get("candidatesTokenCount") is not None:
+        details.append(f"candidateTokens={usage['candidatesTokenCount']}")
+    if model_version:
+        details.append(f"model={model_version}")
+    if response_id:
+        details.append(f"responseId={response_id}")
+    reason = "; ".join(details) if details else "no candidate text was returned"
+    logger.error("Gemini response contained no text: %s", reason)
+    raise RuntimeError(f"Gemini API returned no text ({reason})")
 
 
 def generate_research(company_name: str) -> str:

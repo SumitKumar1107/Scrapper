@@ -95,7 +95,7 @@ def get_quarterly_research(
 ):
     """Generate Gemini analysis of the latest available quarterly result."""
     ticker = ticker.upper().strip()
-    cache_key = f"quarterly-research-v4:{ticker}"
+    cache_key = f"quarterly-research-v5:{ticker}"
 
     if not refresh:
         cached = cache.get(cache_key)
@@ -106,7 +106,9 @@ def get_quarterly_research(
     try:
         company_data = None
         if not refresh:
-            cached_company = company_cache.get(f"company:{ticker}")
+            # Keep this in sync with the company route's cache key so research
+            # uses data parsed with the current row-label rules.
+            cached_company = company_cache.get(f"company-v4:{ticker}")
             if cached_company:
                 company_data = CompanyData.model_validate(cached_company)
 
