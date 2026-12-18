@@ -18,8 +18,9 @@ company_cache = FileCache(ttl_hours=24)
 company_scraper = CompanyScraper(delay=1.5)
 
 
+# Gemini uses blocking HTTP; a sync route runs in FastAPI's worker pool.
 @router.get("/research/{ticker}")
-async def get_research(
+def get_research(
     ticker: str,
     company_name: str = Query(..., description="Full company name for AI analysis"),
     refresh: bool = Query(False, description="Force regenerate research")
